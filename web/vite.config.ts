@@ -7,12 +7,12 @@ export default defineConfig({
   // http://localhost:5173/ is a registered redirect URI in Entra, so the port must not drift.
   server: { port: 5173, strictPort: true },
   build: {
-    // MSAL + React make one ~500 kB chunk; that is expected for this app.
-    chunkSizeWarningLimit: 700,
+    // MSAL + React make one large chunk; that is expected for this app.
+    chunkSizeWarningLimit: 900,
     rolldownOptions: {
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
-        // MSAL v5 redirect bridge page (see src/redirect.js).
+        // MSAL v5 redirect bridge page (see src/redirect.ts).
         redirect: resolve(import.meta.dirname, 'redirect.html'),
       },
     },

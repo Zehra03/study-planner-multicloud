@@ -1,0 +1,11 @@
+{
+  "name": "Sevenly",
+  "short_name": "Sevenly",
+  "description": "İlke merkezli haftalık planlayıcı. Amaçla planla, niyetle yaşa.",
+  "lang": "tr",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F1E8",
+  "theme_color": "#1F1D36",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

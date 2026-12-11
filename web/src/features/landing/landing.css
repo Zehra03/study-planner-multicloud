@@ -1,0 +1,133 @@
+.landing {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.landing__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s10);
+  padding: var(--s8) clamp(24px, 6vw, 96px);
+}
+
+.landing__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+}
+
+.landing__main {
+  display: grid;
+  align-content: center;
+  gap: var(--s5);
+  flex: 1;
+  max-width: 560px;
+}
+
+.landing__title {
+  font-size: clamp(2.5rem, 5vw, 3.6rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.landing__lead {
+  font-size: 1.0625rem;
+  color: var(--ink-2);
+  max-width: 50ch;
+}
+
+.landing__cta {
+  display: grid;
+  justify-items: start;
+  gap: var(--s3);
+  margin-top: var(--s2);
+}
+
+.landing__cta .btn {
+  height: 44px;
+  padding: 0 var(--s5);
+  font-size: var(--text-16);
+}
+
+.landing__privacy {
+  font-size: var(--text-12);
+  color: var(--ink-3);
+  max-width: 46ch;
+}
+
+.landing__steps {
+  display: grid;
+  margin-top: var(--s6);
+  border-top: 1px solid var(--rule);
+}
+
+.landing__steps li {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  align-items: baseline;
+  gap: var(--s3);
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-2);
+}
+
+.landing__num {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: var(--text-16);
+  color: var(--sage-ink);
+}
+
+.landing__foot {
+  font-size: var(--text-12);
+  color: var(--ink-3);
+  max-width: 64ch;
+}
+
+.landing__art {
+  position: sticky;
+  top: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--s4);
+  height: 100vh;
+  margin: 0;
+  padding: var(--s10) var(--s8);
+  border-left: 1px solid var(--rule);
+  background: var(--sunk);
+}
+
+.night-windows {
+  width: min(100%, 520px);
+  height: auto;
+  max-height: calc(100vh - 140px);
+}
+
+@media (max-width: 960px) {
+  .landing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .landing__art {
+    position: static;
+    grid-row: 1;
+    height: auto;
+    padding: var(--s6) var(--s4);
+    border-left: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .night-windows {
+    width: min(100%, 360px);
+    max-height: 42vh;
+  }
+
+  .landing__text {
+    gap: var(--s8);
+    padding: var(--s6) var(--s5) var(--s8);
+  }
+}
