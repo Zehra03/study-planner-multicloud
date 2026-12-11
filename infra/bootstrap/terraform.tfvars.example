@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars (gitignored) before applying infra/bootstrap.
+# Never commit the real file.
+
+# Receives the AWS budget alerts.
+budget_email = "you@example.com"
+
+# Billing account that holds the Google Cloud budget alert (XXXXXX-XXXXXX-XXXXXX).
+# The project is never linked to it. Leave empty to skip the GCP budget.
+gcp_billing_account = ""

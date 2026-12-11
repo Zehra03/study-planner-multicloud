@@ -1,0 +1,159 @@
+name: PR checks and plan
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TERRAFORM_VERSION: "1.17.x"
+
+jobs:
+  checks:
+    name: Tests, builds, Terraform validate, secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # gitleaks needs the commits of the PR
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            web/package-lock.json
+
+      - name: API - install, test, build
+        working-directory: api
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Web - install and build
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: terraform fmt
+        run: terraform fmt -check -recursive infra
+
+      - name: terraform validate
+        run: |
+          for stack in infra/bootstrap infra/app; do
+            terraform -chdir="$stack" init -backend=false
+            terraform -chdir="$stack" validate
+          done
+
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  plan:
+    name: Terraform plan (infra/app)
+    needs: checks
+    # Pull requests from forks get no OIDC token; only plan for branches of this repo.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC token for AWS and Google Cloud
+      pull-requests: write # plan summary comment
+    env:
+      TF_VAR_state_bucket: ${{ vars.TF_STATE_BUCKET }}
+      TF_VAR_aws_region: ${{ vars.AWS_REGION }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Build Lambda bundles (Terraform zips them)
+        working-directory: api
+        run: |
+          npm ci
+          npm run build
+
+      - name: AWS credentials (OIDC role)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Google Cloud credentials (Workload Identity Federation)
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_CI_SERVICE_ACCOUNT }}
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - name: terraform init
+        working-directory: infra/app
+        run: terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+
+      - name: terraform plan
+        working-directory: infra/app
+        run: terraform plan -no-color -out=tfplan | tee plan.txt
+
+      - name: Job summary
+        run: |
+          {
+            echo "### Terraform plan (infra/app)"
+            echo '```'
+            grep -E '^(Plan:|No changes\.)' infra/app/plan.txt || echo "See the job log."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment the plan on the PR
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('fs');
+            const plan = fs.readFileSync('infra/app/plan.txt', 'utf8');
+            const changes = plan
+              .split('\n')
+              .filter((line) => /^\s+# |^Plan:|^No changes\./.test(line))
+              .join('\n');
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = [
+              '### Terraform plan for `infra/app`',
+              '```',
+              changes || 'No resource changes found. See the job log.',
+              '```',
+              '<details><summary>Full plan</summary>',
+              '',
+              '```',
+              plan.slice(-55000),
+              '```',
+              '</details>',
+              '',
+              `Workflow run: ${runUrl}`,
+            ].join('\n');
+            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
