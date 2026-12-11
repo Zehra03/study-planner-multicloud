@@ -18,8 +18,9 @@ export function createApiHandler({ routes, authenticate, getStore = () => null }
       const user = match.route.public ? null : await authenticate(event.headers?.authorization);
       const store = match.route.public ? null : getStore();
       const body = method === 'POST' || method === 'PATCH' ? parseJsonBody(event) : {};
+      const query = event.queryStringParameters ?? {};
 
-      return await match.route.handler({ event, user, store, body, params: match.params });
+      return await match.route.handler({ event, user, store, body, query, params: match.params });
     } catch (err) {
       if (err instanceof HttpError && err.statusCode < 500) {
         console.warn(JSON.stringify({ method, path, status: err.statusCode, error: err.message }));
