@@ -561,7 +561,7 @@ a.ritual__link:hover {
   font-weight: 600;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .event__title svg {

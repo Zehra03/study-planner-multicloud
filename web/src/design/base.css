@@ -109,6 +109,7 @@ svg {
 }
 
 .micro {
+  font-family: var(--font-sans);
   font-size: var(--text-11);
   font-weight: 600;
   letter-spacing: var(--tracking-micro);

@@ -614,6 +614,8 @@ select.field__control {
 /* ---------- Page header & flow ribbon ---------- */
 .page {
   display: grid;
+  /* One column that never grows past the viewport, whatever its contents' minimum width. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s8);
   min-width: 0;
 }

@@ -109,7 +109,7 @@ export function Welcome({ hasRoles, hasMission }: { hasRoles: boolean; hasMissio
                 </Button>
               </form>
               <Button variant="primary" size="sm" disabled={chosen.length === 0} busy={busy} onClick={addRoles}>
-                {t('welcome.addRoles', { count: chosen.length })}
+                {chosen.length === 0 ? t('roles.add') : t('welcome.addRoles', { count: chosen.length })}
               </Button>
             </div>
           ),
