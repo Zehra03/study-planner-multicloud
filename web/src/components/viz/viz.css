@@ -1,0 +1,192 @@
+/* ---------- Week panes ---------- */
+.panes {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+}
+
+.panes__row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--s2);
+  align-items: end;
+}
+
+.pane {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  border-radius: var(--radius);
+  outline-offset: 3px;
+}
+
+.pane__frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 44px;
+  height: 148px;
+  overflow: hidden;
+  border-radius: 999px 999px 3px 3px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+}
+
+.pane.is-today .pane__frame {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.pane__planned,
+.pane__done {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  transition: height var(--base) var(--ease);
+}
+
+.pane__planned {
+  background: var(--sage-wash);
+  border-top: 1.5px solid var(--sage);
+}
+
+.pane__done {
+  background: var(--sage);
+}
+
+.pane__day {
+  color: var(--ink-2);
+}
+
+.pane.is-today .pane__day {
+  color: var(--terracotta-ink);
+}
+
+.pane__hours {
+  font-size: var(--text-12);
+  color: var(--ink-2);
+}
+
+.pane .tooltip {
+  white-space: normal;
+  width: max-content;
+  max-width: 220px;
+}
+
+.pane-swatch--planned {
+  background: var(--sage-wash);
+  box-shadow: inset 0 2px 0 var(--sage);
+}
+
+.pane-swatch--done {
+  background: var(--sage);
+}
+
+/* ---------- Renewal quarters ---------- */
+.quarters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--rule);
+}
+
+.quarter {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px var(--s2);
+  padding: var(--s3);
+  background: var(--raised);
+}
+
+.quarter__name {
+  font-size: var(--text-13);
+  font-weight: 600;
+}
+
+.quarter__value {
+  font-size: var(--text-13);
+  color: var(--ink-2);
+}
+
+.quarter__track {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.quarter__planned,
+.quarter__done {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+
+.quarter__planned {
+  background: var(--cat-renewal-wash);
+  box-shadow: inset 0 0 0 1px var(--cat-renewal);
+}
+
+.quarter__done {
+  background: var(--cat-renewal);
+}
+
+.quarter.is-empty .quarter__name {
+  color: var(--ink-3);
+}
+
+/* ---------- Bars (time audit) ---------- */
+.bars {
+  display: grid;
+  gap: var(--s3);
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.9fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.bar__label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--text-13);
+}
+
+.bar__label strong {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  min-width: 26px;
+}
+
+.bar__track {
+  height: 12px;
+  border-radius: 1px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.bar__fill {
+  height: 100%;
+  border-radius: 1px 4px 4px 1px;
+  background: var(--field);
+}
+
+.bar--focus .bar__fill {
+  background: var(--sage);
+}
+
+.bar__value {
+  min-width: 56px;
+  font-size: var(--text-13);
+  text-align: right;
+  color: var(--ink-2);
+}

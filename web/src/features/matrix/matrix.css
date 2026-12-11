@@ -1,0 +1,120 @@
+.quadrants {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4);
+}
+
+.quadrant {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 260px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--raised);
+  transition:
+    border-color var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease);
+}
+
+.quadrant--q2 {
+  border-color: var(--sage);
+  box-shadow: inset 0 3px 0 var(--sage);
+}
+
+.quadrant.is-over,
+.drop.is-over .sheet {
+  border-color: var(--sage-ink);
+  box-shadow: 0 0 0 2px var(--sage-wash), inset 0 0 0 1px var(--sage-ink);
+}
+
+.quadrant__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--s3);
+  padding: var(--s4);
+  border-bottom: 1px solid var(--rule);
+}
+
+.quadrant--q2 .quadrant__head {
+  background: color-mix(in srgb, var(--sage-wash) 55%, var(--raised));
+}
+
+.quadrant__numeral {
+  min-width: 32px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: var(--text-26);
+  line-height: 1;
+  color: var(--ink-3);
+}
+
+.quadrant--q2 .quadrant__numeral {
+  color: var(--sage-ink);
+}
+
+.quadrant__title h2 {
+  font-size: var(--text-20);
+}
+
+.quadrant__title p {
+  font-size: var(--text-13);
+  color: var(--ink-3);
+}
+
+.quadrant__body {
+  flex: 1;
+}
+
+.quadrant__empty {
+  padding: var(--s4);
+  font-size: var(--text-13);
+  color: var(--ink-3);
+}
+
+.quadrant__foot {
+  padding: var(--s2) var(--s4) var(--s3);
+  border-top: 1px solid var(--rule);
+}
+
+.task {
+  cursor: grab;
+}
+
+.task:active {
+  cursor: grabbing;
+}
+
+.audit {
+  display: grid;
+  gap: var(--s4);
+}
+
+.audit__reflection {
+  padding-left: var(--s4);
+  border-left: 2px solid var(--sage);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: var(--text-16);
+  color: var(--ink-2);
+}
+
+@media (max-width: 860px) {
+  .quadrants {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quadrant {
+    min-height: 0;
+  }
+
+  .bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .bar__track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

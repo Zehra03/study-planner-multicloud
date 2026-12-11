@@ -44,10 +44,13 @@ jobs:
           npm test
           npm run build
 
-      - name: Web - install and build
+      - name: Web - install, lint, type-check, test and build
         working-directory: web
         run: |
           npm ci
+          npm run lint
+          npm run typecheck
+          npm test
           npm run build
 
       - uses: hashicorp/setup-terraform@v4

@@ -1,0 +1,101 @@
+/*
+ * Sevenly design tokens, "Academic Atelier".
+ * Paper and ink for the day, a night tone for the evening and for reflection.
+ * Text colors meet WCAG AA (4.5:1) on paper, raised and sunk surfaces; field
+ * borders meet 3:1. Category hues were checked with the dataviz validator
+ * (all pairs, including color-vision deficiencies).
+ */
+:root {
+  /* Surfaces */
+  --paper: #f5f1e8;
+  --raised: #fbf9f3;
+  --sunk: #ece6d9;
+  --rule: #d8d1c2;
+  --rule-strong: #b8af9c;
+  --field: #8a8172;
+
+  /* Ink */
+  --ink: #1e2126;
+  --ink-2: #4b4f57;
+  --ink-3: #62666e;
+  --ivory: #fbf9f3;
+
+  /* Accents */
+  --sage: #5f7d66;
+  --sage-ink: #44604b;
+  --sage-deep: #39523f;
+  --sage-wash: #e2e9df;
+  --slate: #4c6072;
+  --slate-wash: #e3e8ec;
+  --terracotta: #b4613a; /* non-text marks only */
+  --terracotta-ink: #9a4e2c;
+  --terracotta-wash: #f2e2d8;
+
+  /* Night: the evening band, review headers, the app icon */
+  --night: #1f1d36;
+  --night-2: #2c2a4a;
+  --night-3: #3a3760;
+  --dawn: #c9c2de;
+  --dawn-2: #e4dff0;
+
+  /* Calendar categories (identity also carried by fill and border style) */
+  --cat-rock: #2e4a3a;
+  --cat-rock-ink: #f5f1e8;
+  --cat-study: #2f6db5;
+  --cat-study-ink: #2a5a93;
+  --cat-study-wash: #e5ecf5;
+  --cat-appointment: #c2602b;
+  --cat-appointment-ink: #9a4e2c;
+  --cat-renewal: #13917a;
+  --cat-renewal-ink: #0b6b5e;
+  --cat-renewal-wash: #ddefe9;
+  --cat-personal: #8a8172;
+
+  /* Type */
+  --font-serif: 'Newsreader Variable', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --text-11: 0.6875rem;
+  --text-12: 0.75rem;
+  --text-13: 0.8125rem;
+  --text-14: 0.875rem;
+  --text-16: 1rem;
+  --text-20: 1.25rem;
+  --text-26: 1.625rem;
+  --text-34: 2.125rem;
+  --text-48: 3rem;
+  --tracking-micro: 0.12em;
+
+  /* Space (4px grid) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --s10: 40px;
+  --s12: 48px;
+  --s16: 64px;
+
+  /* Shape */
+  --radius: 2px;
+  --radius-lg: 4px;
+  --shadow-overlay: 0 24px 64px rgb(31 29 54 / 0.2), 0 2px 8px rgb(31 29 54 / 0.08);
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --fast: 150ms;
+  --base: 200ms;
+
+  /* Layout */
+  --rail: 248px;
+  --rail-compact: 72px;
+  --content: 1240px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fast: 0ms;
+    --base: 0ms;
+  }
+}

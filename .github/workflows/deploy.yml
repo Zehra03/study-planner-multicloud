@@ -87,6 +87,9 @@ jobs:
           VITE_GA_ID: ${{ vars.GA_MEASUREMENT_ID }}
         run: |
           npm ci
+          npm run lint
+          npm run typecheck
+          npm test
           npm run build
 
       # Uses the same Workload Identity credentials; there is no Firebase token.
@@ -104,8 +107,10 @@ jobs:
           api="${{ steps.tf.outputs.api_url }}"
           web="${{ steps.tf.outputs.frontend_url }}"
           curl -fsS "$api/health"; echo
-          code=$(curl -s -o /dev/null -w '%{http_code}' "$api/tasks")
-          if [ "$code" != "401" ]; then echo "Expected 401 without a token, got $code"; exit 1; fi
+          for path in tasks profile weeks/2026-12-07; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$api/$path")
+            if [ "$code" != "401" ]; then echo "Expected 401 for /$path without a token, got $code"; exit 1; fi
+          done
           # The browser sends this preflight before every API call from the site.
           preflight=$(curl -s -o /dev/null -D - -X OPTIONS "$api/tasks" \
             -H "Origin: $web" \
@@ -119,5 +124,5 @@ jobs:
           {
             echo "### Deployed"
             echo "- Web (Firebase Hosting, GCP): $web"
-            echo "- API (API Gateway + Lambda, AWS): $api (GET /health = 200, GET /tasks without a token = 401, CORS preflight from the site = 2xx)"
+            echo "- API (API Gateway + Lambda, AWS): $api (GET /health = 200, GET /tasks, /profile and /weeks/{monday} without a token = 401, CORS preflight from the site = 2xx)"
           } >> "$GITHUB_STEP_SUMMARY"
