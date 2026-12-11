@@ -1,0 +1,113 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # OIDC token for AWS and Google Cloud; no cloud secrets are stored in GitHub
+
+# Never run two applies against the same state at once.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TERRAFORM_VERSION: "1.17.x"
+  TF_VAR_state_bucket: ${{ vars.TF_STATE_BUCKET }}
+  TF_VAR_aws_region: ${{ vars.AWS_REGION }}
+
+jobs:
+  deploy:
+    name: Apply infra/app and deploy the web app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            web/package-lock.json
+
+      - name: API - test and build the Lambda bundles
+        working-directory: api
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: AWS credentials (OIDC role)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Google Cloud credentials (Workload Identity Federation)
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_CI_SERVICE_ACCOUNT }}
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - name: terraform apply
+        working-directory: infra/app
+        run: |
+          terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          terraform apply -auto-approve
+
+      - name: Read Terraform outputs
+        id: tf
+        working-directory: infra/app
+        run: |
+          for name in api_url frontend_url entra_client_id entra_tenant_id firebase_site_id gcp_project_id; do
+            echo "$name=$(terraform output -raw "$name")" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Web - build with the deployed endpoints
+        working-directory: web
+        env:
+          VITE_API_URL: ${{ steps.tf.outputs.api_url }}
+          VITE_ENTRA_CLIENT_ID: ${{ steps.tf.outputs.entra_client_id }}
+          VITE_ENTRA_TENANT_ID: ${{ steps.tf.outputs.entra_tenant_id }}
+          VITE_GA_ID: ${{ vars.GA_MEASUREMENT_ID }}
+        run: |
+          npm ci
+          npm run build
+
+      # Uses the same Workload Identity credentials; there is no Firebase token.
+      - name: Deploy web to Firebase Hosting
+        working-directory: web
+        run: |
+          jq --arg site "${{ steps.tf.outputs.firebase_site_id }}" '.hosting.site = $site' firebase.json > firebase.deploy.json
+          mv firebase.deploy.json firebase.json
+          npx --yes firebase-tools@15 deploy --only hosting \
+            --project "${{ steps.tf.outputs.gcp_project_id }}" \
+            --message "${GITHUB_SHA::7}" --non-interactive
+
+      - name: Smoke test
+        run: |
+          api="${{ steps.tf.outputs.api_url }}"
+          curl -fsS "$api/health"; echo
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$api/tasks")
+          if [ "$code" != "401" ]; then echo "Expected 401 without a token, got $code"; exit 1; fi
+          curl -fsS -o /dev/null "${{ steps.tf.outputs.frontend_url }}"
+          {
+            echo "### Deployed"
+            echo "- Web (Firebase Hosting, GCP): ${{ steps.tf.outputs.frontend_url }}"
+            echo "- API (API Gateway + Lambda, AWS): $api (GET /health = 200, GET /tasks without a token = 401)"
+          } >> "$GITHUB_STEP_SUMMARY"
