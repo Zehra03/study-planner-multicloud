@@ -4,6 +4,17 @@ variable "github_repository" {
   default     = "Zehra03/study-planner-multicloud"
 }
 
+variable "github_subject_prefix" {
+  description = <<-EOT
+    Start of the "sub" claim in this repository's GitHub OIDC tokens. The repository uses GitHub's
+    immutable subject format, repo:OWNER@OWNER_ID/REPO@REPO_ID, which keeps the trust valid only for
+    this exact repository even if a repository with the same name is created later.
+    Check it with: gh api repos/OWNER/REPO/actions/oidc/customization/sub
+  EOT
+  type        = string
+  default     = "repo:Zehra03@120973755/study-planner-multicloud@1492348789"
+}
+
 variable "aws_region" {
   description = "AWS region for the state bucket and the application."
   type        = string

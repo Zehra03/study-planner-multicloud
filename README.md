@@ -124,10 +124,12 @@ docs/                  Cost screenshots
   assumes an IAM role on AWS and impersonates a service account through Workload Identity Federation on Google Cloud.
   Only non-secret identifiers are stored, as repository variables.
 - **Narrow federation trust.** Both clouds accept only these GitHub token subjects:
-  - `repo:Zehra03/study-planner-multicloud:ref:refs/heads/main`
-  - `repo:Zehra03/study-planner-multicloud:pull_request`
+  - `repo:Zehra03@120973755/study-planner-multicloud@1492348789:ref:refs/heads/main`
+  - `repo:Zehra03@120973755/study-planner-multicloud@1492348789:pull_request`
 
-  The Workload Identity provider also rejects tokens from any other repository.
+  This is GitHub's immutable subject format: it contains the numeric owner and repository IDs. If the repository
+  were deleted and a new one created under the same name, the new one would not be trusted. The Workload Identity
+  provider also rejects tokens from any other repository.
 - **One application secret: the GCP service account key.** It lives in AWS Secrets Manager. The Lambdas receive only
   the secret ARN as an environment variable, and IAM lets each function read only that secret.
   The service account itself holds just `roles/datastore.user`, so the key can only read and write Firestore documents.

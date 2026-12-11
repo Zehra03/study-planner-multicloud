@@ -10,8 +10,8 @@ locals {
   # GitHub OIDC subjects that may use the CI identities on both clouds:
   # pushes and manual runs on main, and pull requests.
   github_subjects = [
-    "repo:${var.github_repository}:ref:refs/heads/main",
-    "repo:${var.github_repository}:pull_request",
+    "${var.github_subject_prefix}:ref:refs/heads/main",
+    "${var.github_subject_prefix}:pull_request",
   ]
 }
 
