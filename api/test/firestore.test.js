@@ -98,6 +98,53 @@ describe('createFirestore', () => {
     const { fetch } = fakeFetch(response(403, { error: { status: 'PERMISSION_DENIED', message: 'denied' } }));
     await expect(client(fetch).list('users/u1/tasks')).rejects.toBeInstanceOf(FirestoreError);
   });
+
+  it('upserts without requiring the document to exist', async () => {
+    const { fetch, calls } = fakeFetch(
+      response(200, { name: `${ROOT}/users/u1/weeks/2026-12-07`, fields: { saw: { mapValue: { fields: {} } } } }),
+    );
+    const doc = await client(fetch).upsert('users/u1/weeks/2026-12-07', { saw: {}, updatedAt: 'now' });
+
+    expect(doc.id).toBe('2026-12-07');
+    expect(calls[0].method).toBe('PATCH');
+    expect(calls[0].url.searchParams.getAll('updateMask.fieldPaths')).toEqual(['saw', 'updatedAt']);
+    expect(calls[0].url.searchParams.has('currentDocument.exists')).toBe(false);
+  });
+
+  it('refuses an update without fields, which would wipe the document', async () => {
+    const { fetch } = fakeFetch();
+    await expect(client(fetch).upsert('users/u1', {})).rejects.toThrow(/at least one field/);
+    await expect(client(fetch).update('users/u1/tasks/t1', { skip: undefined })).rejects.toThrow(/at least one field/);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('queries a subcollection with one equality filter', async () => {
+    const { fetch, calls } = fakeFetch(
+      response(200, [
+        { document: { name: `${ROOT}/users/u1/priorities/p1`, fields: { weekStart: { stringValue: '2026-12-07' } } } },
+        { readTime: '2026-12-11T10:00:00Z' },
+      ]),
+    );
+    const docs = await client(fetch).query('users/u1', 'priorities', 'weekStart', '2026-12-07');
+
+    expect(docs).toEqual([{ id: 'p1', weekStart: '2026-12-07' }]);
+    expect(calls[0].method).toBe('POST');
+    expect(calls[0].url.href).toBe(`${ROOT}/users/u1:runQuery`);
+    expect(calls[0].body.structuredQuery).toEqual({
+      from: [{ collectionId: 'priorities' }],
+      where: { fieldFilter: { field: { fieldPath: 'weekStart' }, op: 'EQUAL', value: { stringValue: '2026-12-07' } } },
+    });
+  });
+
+  it('returns nothing for a query without matches and reports query errors', async () => {
+    const { fetch } = fakeFetch(
+      response(200, [{ readTime: '2026-12-11T10:00:00Z' }]),
+      response(400, [{ error: { status: 'INVALID_ARGUMENT', message: 'bad query' } }]),
+    );
+    const db = client(fetch);
+    expect(await db.query('users/u1', 'daily', 'date', '2026-12-11')).toEqual([]);
+    await expect(db.query('users/u1', 'daily', 'date', 1)).rejects.toThrow(/INVALID_ARGUMENT/);
+  });
 });
 
 describe('createTokenProvider', () => {

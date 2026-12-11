@@ -1,8 +1,8 @@
 import { SignJWT, importPKCS8 } from 'jose';
 
 // A small client for the Firestore REST API (v1). The Lambdas only need
-// list/get/create/update/delete on documents, so this avoids bundling the
-// gRPC-based Google SDK.
+// document reads and writes plus single-field equality queries, so this
+// avoids bundling the gRPC-based Google SDK.
 
 const API_ROOT = 'https://firestore.googleapis.com/v1';
 export const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -75,8 +75,10 @@ export function fromDocument(doc) {
 export function createFirestore({ projectId, databaseId = '(default)', getAccessToken, fetch = globalThis.fetch }) {
   const root = `${API_ROOT}/projects/${projectId}/databases/${databaseId}/documents`;
 
-  async function call(method, path, { query = [], body } = {}) {
-    const url = new URL(`${root}/${path.split('/').map(encodeURIComponent).join('/')}`);
+  // `action` is a custom method such as ":runQuery", appended after the path.
+  async function call(method, path, { query = [], body, action = '' } = {}) {
+    const segments = path ? `/${path.split('/').map(encodeURIComponent).join('/')}` : '';
+    const url = new URL(`${root}${segments}${action}`);
     for (const [key, value] of query) url.searchParams.append(key, value);
 
     const headers = { authorization: `Bearer ${await getAccessToken()}` };
@@ -85,12 +87,22 @@ export function createFirestore({ projectId, databaseId = '(default)', getAccess
     const res = await fetch(url, { method, headers, body: body && JSON.stringify(body) });
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new FirestoreError(res.status, payload.error?.status ?? 'UNKNOWN', payload.error?.message ?? res.statusText);
+      // runQuery reports errors inside a one-element array.
+      const error = (Array.isArray(payload) ? payload[0]?.error : payload.error) ?? {};
+      throw new FirestoreError(res.status, error.status ?? 'UNKNOWN', error.message ?? res.statusText);
     }
     return payload;
   }
 
   const isMissing = (err) => err instanceof FirestoreError && err.httpStatus === 404;
+
+  // A PATCH without an update mask would replace the whole document, so an
+  // update must always name at least one field.
+  function updateMask(fields) {
+    const keys = Object.keys(fields);
+    if (keys.length === 0) throw new Error('A Firestore update needs at least one field');
+    return keys.map((key) => ['updateMask.fieldPaths', key]);
+  }
 
   return {
     async list(collection) {
@@ -128,14 +140,39 @@ export function createFirestore({ projectId, databaseId = '(default)', getAccess
     /** Sets the given fields of an existing document; null when it does not exist. */
     async update(path, data) {
       const fields = encodeFields(data);
-      const query = Object.keys(fields).map((key) => ['updateMask.fieldPaths', key]);
-      query.push(['currentDocument.exists', 'true']);
+      const query = [...updateMask(fields), ['currentDocument.exists', 'true']];
       try {
         return fromDocument(await call('PATCH', path, { query, body: { fields } }));
       } catch (err) {
         if (isMissing(err)) return null;
         throw err;
       }
+    },
+
+    /** Sets the given fields, creating the document if it does not exist yet. */
+    async upsert(path, data) {
+      const fields = encodeFields(data);
+      return fromDocument(await call('PATCH', path, { query: updateMask(fields), body: { fields } }));
+    },
+
+    /**
+     * Documents of the subcollection `collectionId` under the document
+     * `parent` (e.g. "users/<uid>") whose `field` equals `value`. A single
+     * equality filter is served by Firestore's automatic single-field
+     * indexes, so no composite index has to be created.
+     */
+    async query(parent, collectionId, field, value) {
+      const rows = await call('POST', parent, {
+        action: ':runQuery',
+        body: {
+          structuredQuery: {
+            from: [{ collectionId }],
+            where: { fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value: encodeValue(value) } },
+          },
+        },
+      });
+      // A query without results still returns one row that only has readTime.
+      return rows.filter((row) => row.document).map((row) => fromDocument(row.document));
     },
 
     /** Deletes a document; false when it did not exist. */

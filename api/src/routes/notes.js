@@ -21,7 +21,7 @@ export function validateNoteInput(body) {
 }
 
 /** The S3 key stays internal; clients address notes by id. */
-function toDto({ s3Key, ...note }) {
+export function toNoteDto({ s3Key, ...note }) {
   return note;
 }
 
@@ -34,7 +34,7 @@ async function readOwnNote(store, userId, id) {
 export async function listNotes({ user, store }) {
   const notes = await store.listNotes(user.userId);
   notes.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return json(200, notes.map(toDto));
+  return json(200, notes.map(toNoteDto));
 }
 
 /** Creates the note record, then returns a presigned POST for the browser upload. */
@@ -53,7 +53,7 @@ export async function createNote({ user, store, body }) {
   });
 
   const upload = await presignUpload({ bucket: bucket(), key: note.s3Key, contentType: note.contentType });
-  return json(201, { note: toDto(note), upload });
+  return json(201, { note: toNoteDto(note), upload });
 }
 
 export async function downloadNote({ user, store, params: [id] }) {

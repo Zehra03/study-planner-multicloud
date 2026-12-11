@@ -2,25 +2,36 @@ import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-sec
 import { createFirestore, createTokenProvider } from './firestore.js';
 
 /**
- * Data access for tasks and notes. Every user's documents live under
- * users/{userId}, so one user can never address another user's data.
+ * Data access. Every user's data lives under users/{userId}: the document
+ * itself holds the profile (mission, values, settings) and its
+ * subcollections hold roles, goals, priorities, daily priorities, activities,
+ * tasks, weeks, days and notes. The userId always comes from the verified
+ * token, so one user can never address another user's data.
  * `db` is the Firestore client (or an in-memory stand-in in tests).
  */
 export function createStore(db) {
-  const tasks = (userId) => `users/${userId}/tasks`;
-  const notes = (userId) => `users/${userId}/notes`;
+  const userDoc = (userId) => `users/${userId}`;
+  const collection = (userId, name) => `users/${userId}/${name}`;
+  const doc = (userId, name, id) => `users/${userId}/${name}/${id}`;
 
   return {
-    listTasks: (userId) => db.list(tasks(userId)),
-    createTask: (userId, { id, ...task }) => db.create(tasks(userId), id, task),
-    updateTask: (userId, id, fields) => db.update(`${tasks(userId)}/${id}`, fields),
-    deleteTask: (userId, id) => db.remove(`${tasks(userId)}/${id}`),
+    list: (userId, name) => db.list(collection(userId, name)),
+    where: (userId, name, field, value) => db.query(userDoc(userId), name, field, value),
+    get: (userId, name, id) => db.get(doc(userId, name, id)),
+    create: (userId, name, { id, ...data }) => db.create(collection(userId, name), id, data),
+    update: (userId, name, id, fields) => db.update(doc(userId, name, id), fields),
+    upsert: (userId, name, id, fields) => db.upsert(doc(userId, name, id), fields),
+    remove: (userId, name, id) => db.remove(doc(userId, name, id)),
 
-    listNotes: (userId) => db.list(notes(userId)),
-    getNote: (userId, id) => db.get(`${notes(userId)}/${id}`),
-    createNote: (userId, { id, ...note }) => db.create(notes(userId), id, note),
-    updateNote: (userId, id, fields) => db.update(`${notes(userId)}/${id}`, fields),
-    deleteNote: (userId, id) => db.remove(`${notes(userId)}/${id}`),
+    getProfile: (userId) => db.get(userDoc(userId)),
+    saveProfile: (userId, fields) => db.upsert(userDoc(userId), fields),
+
+    // Study materials ("notes"); the S3-triggered processor uses updateNote.
+    listNotes: (userId) => db.list(collection(userId, 'notes')),
+    getNote: (userId, id) => db.get(doc(userId, 'notes', id)),
+    createNote: (userId, { id, ...note }) => db.create(collection(userId, 'notes'), id, note),
+    updateNote: (userId, id, fields) => db.update(doc(userId, 'notes', id), fields),
+    deleteNote: (userId, id) => db.remove(doc(userId, 'notes', id)),
   };
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createApiHandler } from '../src/app.js';
 import { HttpError, json } from '../src/lib/http.js';
-import { compareTasks, validateTaskInput } from '../src/routes/tasks.js';
+import { compareActivities, compareTasks } from '../src/routes/resources.js';
 
 const event = (method, path, extra = {}) => ({ rawPath: path, requestContext: { http: { method } }, headers: {}, ...extra });
 
@@ -62,23 +62,24 @@ describe('createApiHandler', () => {
   });
 });
 
-describe('task rules', () => {
-  it('validates and trims input', () => {
-    expect(validateTaskInput({ title: ' Read ch. 4 ', course: ' CSE415 ', dueDate: '2026-12-13' }))
-      .toEqual({ title: 'Read ch. 4', course: 'CSE415', dueDate: '2026-12-13' });
-  });
-
-  it('rejects a missing title or a bad date', () => {
-    expect(() => validateTaskInput({ dueDate: '2026-12-13' })).toThrow(/title/);
-    expect(() => validateTaskInput({ title: 'x', dueDate: '13.12.2026' })).toThrow(/dueDate/);
-  });
-
-  it('orders open tasks before done ones, then by due date', () => {
+describe('list order', () => {
+  it('orders open tasks before done ones, then by due date, undated last', () => {
     const tasks = [
       { id: 'a', done: true, dueDate: '2026-12-01' },
       { id: 'b', done: false, dueDate: '2026-12-20' },
       { id: 'c', done: false, dueDate: '2026-12-11' },
+      { id: 'd', done: false, dueDate: null },
     ];
-    expect(tasks.sort(compareTasks).map((t) => t.id)).toEqual(['c', 'b', 'a']);
+    expect(tasks.sort(compareTasks).map((t) => t.id)).toEqual(['c', 'b', 'd', 'a']);
+  });
+
+  it('orders activities by day and start time, unscheduled last', () => {
+    const activities = [
+      { id: 'later', date: '2026-12-10', start: '14:00' },
+      { id: 'tray', date: null, start: null },
+      { id: 'first', date: '2026-12-08', start: '18:00' },
+      { id: 'morning', date: '2026-12-10', start: '09:00' },
+    ];
+    expect(activities.sort(compareActivities).map((a) => a.id)).toEqual(['first', 'morning', 'later', 'tray']);
   });
 });
