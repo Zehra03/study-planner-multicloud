@@ -1,0 +1,293 @@
+/* ---------- Night header: reflection happens in the evening ---------- */
+.night-head {
+  position: relative;
+  display: grid;
+  gap: var(--s4);
+  overflow: hidden;
+  padding: var(--s8) var(--s8) var(--s6);
+  border-radius: var(--radius-lg);
+  background: var(--night);
+  color: var(--dawn-2);
+}
+
+/* Seven faint panes in the corner, like the logo seen at night. */
+.night-head::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: var(--s8);
+  width: 132px;
+  height: 56px;
+  background: repeating-linear-gradient(to right, var(--night-2) 0 12px, transparent 12px 20px);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.night-head .page-head__title {
+  color: var(--ivory);
+}
+
+.night-head__eyebrow {
+  color: var(--dawn);
+}
+
+.night-head__lead {
+  display: grid;
+  gap: var(--s1);
+  max-width: 64ch;
+  font-size: var(--text-16);
+  color: var(--dawn);
+}
+
+.night-head__date {
+  font-family: var(--font-serif);
+  font-size: var(--text-20);
+  color: var(--ivory);
+}
+
+.night-head .page-head__actions {
+  position: relative;
+  z-index: 1;
+}
+
+.night-head .btn--secondary,
+.night-head .icon-btn--bordered,
+.night-head .week-nav__date {
+  border-color: var(--night-3);
+  background: var(--night-2);
+  color: var(--dawn-2);
+  color-scheme: dark;
+}
+
+.night-head .btn--secondary:hover:not(:disabled),
+.night-head .icon-btn--bordered:hover:not(:disabled) {
+  background: var(--night-3);
+  color: var(--ivory);
+}
+
+.night-head :focus-visible {
+  outline-color: var(--dawn);
+}
+
+/* ---------- Layout ---------- */
+.review__columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s6);
+  align-items: start;
+}
+
+.review__columns--tight {
+  margin-top: var(--s6);
+  padding-top: var(--s5);
+  border-top: 1px solid var(--rule);
+}
+
+.review__subhead {
+  margin-bottom: var(--s3);
+}
+
+.review__empty {
+  padding: var(--s4);
+  color: var(--ink-3);
+}
+
+.review-list .ruled__main {
+  font-weight: 550;
+}
+
+.review-list .ruled__main.is-done {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--rule-strong);
+}
+
+.review-kind {
+  flex: none;
+  min-width: 72px;
+  font-size: var(--text-11);
+  font-weight: 650;
+  letter-spacing: var(--tracking-micro);
+  text-transform: uppercase;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.review-kind--activity {
+  color: var(--slate);
+}
+
+/* ---------- Reflection (questions in the night tone) ---------- */
+.reflection .sheet__body {
+  display: grid;
+  gap: var(--s5);
+}
+
+.reflection__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s6) var(--s8);
+}
+
+.question {
+  display: grid;
+  align-content: start;
+  gap: var(--s2);
+}
+
+.question__label {
+  font-family: var(--font-serif);
+  font-size: var(--text-16);
+  color: var(--ivory);
+}
+
+.reflection .saw__text {
+  color: var(--ivory);
+  background: repeating-linear-gradient(to bottom, transparent 0 27px, var(--night-3) 27px 28px);
+}
+
+.reflection .saw__text:focus-visible {
+  outline-color: var(--dawn);
+}
+
+.reflection .save-state {
+  color: var(--dawn);
+}
+
+.reflection .save-state--error {
+  color: #f0b89c;
+}
+
+.reflection .segmented {
+  border-color: var(--night-3);
+  background: var(--night-2);
+}
+
+.reflection .segmented__option span {
+  color: var(--dawn);
+}
+
+.reflection .segmented__option input:checked + span {
+  background: var(--dawn-2);
+  color: var(--night);
+}
+
+.reflection .segmented__option:hover input:not(:checked) + span {
+  background: var(--night-3);
+}
+
+.reflection__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s3);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--night-3);
+}
+
+.reflection__done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  font-weight: 600;
+  color: var(--dawn-2);
+}
+
+.reflection .btn--ghost {
+  color: var(--dawn);
+}
+
+.reflection .btn--ghost:hover:not(:disabled) {
+  background: var(--night-3);
+  color: var(--ivory);
+}
+
+/* ---------- Weekly summary ---------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s4);
+}
+
+.stat {
+  display: grid;
+  gap: var(--s1);
+  padding-left: var(--s4);
+  border-left: 2px solid var(--sage);
+}
+
+.stat__value {
+  font-family: var(--font-serif);
+  font-size: var(--text-34);
+  line-height: 1.1;
+}
+
+.stat__detail {
+  font-size: var(--text-12);
+  color: var(--ink-3);
+}
+
+/* ---------- Sharpen the saw page ---------- */
+.renewal__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s6);
+  align-items: start;
+}
+
+.dimension .sheet__body {
+  display: grid;
+  gap: var(--s3);
+}
+
+.dimension__label {
+  margin-top: var(--s2);
+}
+
+.dimension__list {
+  display: grid;
+  gap: var(--s2);
+}
+
+.dimension__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+
+.dimension__list .check {
+  flex: 1;
+}
+
+.dimension__when {
+  flex: none;
+  padding-top: 2px;
+  font-size: var(--text-12);
+  color: var(--ink-3);
+}
+
+@media (max-width: 960px) {
+  .review__columns,
+  .reflection__grid,
+  .renewal__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .night-head {
+    padding: var(--s6) var(--s5);
+  }
+
+  .night-head::after {
+    display: none;
+  }
+
+  .review-list > li {
+    flex-wrap: wrap;
+  }
+}

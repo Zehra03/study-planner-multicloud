@@ -25,7 +25,7 @@ export interface RouteDef {
   label: MessageKey;
   icon: IconName;
   group: NavGroup | null;
-  /** Modules that are not built yet stay out of the navigation. */
+  /** A module can be switched off; it then stays out of the navigation and the flow links. */
   enabled: boolean;
 }
 
@@ -35,9 +35,9 @@ export const ROUTES: RouteDef[] = [
   { id: 'roles', path: '/roles', label: 'nav.roles', icon: 'roles', group: 'compass', enabled: true },
   { id: 'planner', path: '/planner', label: 'nav.planner', icon: 'calendar', group: 'plan', enabled: true },
   { id: 'matrix', path: '/matrix', label: 'nav.matrix', icon: 'matrix', group: 'plan', enabled: true },
-  { id: 'renewal', path: '/renewal', label: 'nav.renewal', icon: 'renewal', group: 'plan', enabled: false },
-  { id: 'daily', path: '/daily', label: 'nav.daily', icon: 'moon', group: 'reflect', enabled: false },
-  { id: 'weeklyReview', path: '/weekly-review', label: 'nav.weeklyReview', icon: 'book', group: 'reflect', enabled: false },
+  { id: 'renewal', path: '/renewal', label: 'nav.renewal', icon: 'renewal', group: 'plan', enabled: true },
+  { id: 'daily', path: '/daily', label: 'nav.daily', icon: 'moon', group: 'reflect', enabled: true },
+  { id: 'weeklyReview', path: '/weekly-review', label: 'nav.weeklyReview', icon: 'book', group: 'reflect', enabled: true },
   { id: 'materials', path: '/materials', label: 'nav.materials', icon: 'folder', group: 'resources', enabled: true },
   { id: 'settings', path: '/settings', label: 'nav.settings', icon: 'settings', group: null, enabled: true },
 ];
