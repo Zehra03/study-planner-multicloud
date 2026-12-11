@@ -260,9 +260,15 @@ resource "aws_apigatewayv2_integration" "api" {
   payload_format_version = "2.0"
 }
 
+# One route per method rather than "ANY /{proxy+}": an ANY route also matches
+# the browser's CORS preflight (OPTIONS) and sends it to the Lambda, which
+# answers 404 and the browser blocks the real request. With no OPTIONS route,
+# API Gateway answers preflights itself and the Lambda is not invoked.
 resource "aws_apigatewayv2_route" "proxy" {
+  for_each = toset(["GET", "POST", "PATCH", "DELETE"])
+
   api_id    = aws_apigatewayv2_api.http.id
-  route_key = "ANY /{proxy+}"
+  route_key = "${each.key} /{proxy+}"
   target    = "integrations/${aws_apigatewayv2_integration.api.id}"
 }
 
