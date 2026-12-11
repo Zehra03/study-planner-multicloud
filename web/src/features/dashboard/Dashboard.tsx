@@ -385,6 +385,12 @@ export function Dashboard() {
             <Button size="sm" icon="flag" onClick={() => setDialog({ kind: 'goal' })}>
               {t('dashboard.quick.goal')}
             </Button>
+            {isEnabled('daily') && (
+              <Link to="/daily" className="btn btn--secondary btn--sm">
+                <Icon name="moon" size={16} />
+                {t('dashboard.quick.review')}
+              </Link>
+            )}
             {isEnabled('materials') && (
               <Link to="/materials" className="btn btn--secondary btn--sm">
                 <Icon name="upload" size={16} />

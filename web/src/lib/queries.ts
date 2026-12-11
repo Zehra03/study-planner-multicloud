@@ -2,9 +2,10 @@ import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey 
 import { useToast } from '../components/ui/Toast';
 import { useI18n } from '../i18n';
 import { quadrantParam, track } from './analytics';
-import { api, ApiError, type WeekPatch } from './api';
+import { api, ApiError, type DayPatch, type WeekPatch } from './api';
 import { errorKey } from './errors';
-import type { Draft, Goal, IsoDate, Note, Profile, ResourceName, Resources, Week, WeekBundle } from './types';
+import { addDays, mondayOf } from './dates';
+import type { Day, Draft, Goal, IsoDate, Note, Profile, ResourceName, Resources, Week, WeekBundle } from './types';
 
 // Server state lives in TanStack Query. Checking things off and moving them
 // update the cache at once (optimistic) and roll back if the API refuses.
@@ -247,5 +248,65 @@ export function useProfilePatch() {
   return useMutation({
     mutationFn: (patch: Partial<Omit<Profile, 'updatedAt'>>) => api.profile.update(patch),
     onSuccess: (profile) => client.setQueryData(qk.profile, profile),
+  });
+}
+
+function mergeDay(day: Day, patch: DayPatch): Day {
+  return {
+    ...day,
+    review: { ...day.review, ...patch.review },
+    ...(patch.completed === undefined ? {} : { completed: patch.completed }),
+  };
+}
+
+export function blankDay(date: IsoDate): Day {
+  return {
+    date,
+    weekStart: mondayOf(date),
+    review: { wentWell: '', improve: '', learned: '', mattered: null },
+    completed: false,
+    completedAt: null,
+  };
+}
+
+/** Saves part of a day's review; the day lives in its week's bundle. */
+export function useDayPatch(date: IsoDate) {
+  const client = useQueryClient();
+  const onError = useErrorToast();
+  const key = qk.week(mondayOf(date));
+  const write = (change: (day: Day) => Day) =>
+    client.setQueryData<WeekBundle>(key, (bundle) => {
+      if (!bundle) return bundle;
+      const current = bundle.days.find((d) => d.date === date) ?? blankDay(date);
+      return { ...bundle, days: [...bundle.days.filter((d) => d.date !== date), change(current)] };
+    });
+  return useMutation({
+    mutationFn: (patch: DayPatch) => api.day.update(date, patch),
+    onMutate: async (patch) => {
+      await client.cancelQueries({ queryKey: key });
+      const saved = client.getQueriesData({ queryKey: key });
+      write((day) => mergeDay(day, patch));
+      return { saved };
+    },
+    onError: (error, _patch, context) => {
+      restore(client, context?.saved);
+      onError(error);
+    },
+    onSuccess: ({ day }) => write(() => day),
+  });
+}
+
+/** Copies chosen unfinished goals and priorities of a week into the next one. */
+export function useCarry(monday: IsoDate) {
+  const client = useQueryClient();
+  const onError = useErrorToast();
+  return useMutation({
+    mutationFn: (body: { goalIds: string[]; priorityIds: string[] }) => api.week.carry(monday, body),
+    onError,
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: qk.list('goals') });
+      void client.invalidateQueries({ queryKey: qk.week(monday) });
+      void client.invalidateQueries({ queryKey: qk.week(addDays(monday, 7)) });
+    },
   });
 }

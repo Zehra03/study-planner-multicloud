@@ -72,6 +72,31 @@ export function PageHeader({ eyebrow, title, lead, actions, flow, children }: Pa
   );
 }
 
+/** The evening header of the reflection pages: the day is ivory, the review is night. */
+export function NightHeader({
+  eyebrow,
+  title,
+  lead,
+  actions,
+  children,
+}: Omit<PageHeaderProps, 'flow'> & { children?: ReactNode }) {
+  return (
+    <header className="night-head">
+      <div className="page-head__row">
+        <div className="page-head__text">
+          {eyebrow && <p className="micro night-head__eyebrow">{eyebrow}</p>}
+          <h1 className="page-head__title" id="page-title" tabIndex={-1}>
+            {title}
+          </h1>
+          {lead && <p className="night-head__lead">{lead}</p>}
+        </div>
+        {actions && <div className="page-head__actions">{actions}</div>}
+      </div>
+      {children}
+    </header>
+  );
+}
+
 interface SheetProps {
   title: ReactNode;
   meta?: ReactNode;

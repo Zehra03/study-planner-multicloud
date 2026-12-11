@@ -1,18 +1,71 @@
-# Study Planner: a multi-cloud serverless web app
+# Sevenly: a principle-centered weekly planner on two clouds
 
-Study Planner lets a student keep coursework deadlines and lecture notes in one place.
-Students sign in with Microsoft Entra ID, add tasks with due dates, and upload lecture notes (PDF or images).
-When a note is uploaded, an event-triggered function reads the file and records its size and page count.
+> Plan with purpose. Live with intention.
 
-The application is deliberately small. The point of the project is the architecture: two cloud providers, Google
-Cloud and AWS, that call each other. Both are managed entirely with Terraform and deployed by GitHub Actions through
-OIDC federation, at close to zero cost.
+Sevenly is a weekly planner built on Stephen R. Covey's *7 Habits*. It plans a week from what matters, not from
+what is urgent:
+
+1. A personal mission.
+2. The roles you play.
+3. Goals for each role.
+4. Eight weekly priorities.
+5. The big rocks, placed on the calendar first.
+6. Daily priorities.
+7. A daily and a weekly review.
+8. Renewal in four dimensions ("sharpen the saw").
+
+Students sign in with Microsoft Entra ID. The interface is Turkish by default and also available in English.
+
+Under the product is the point of the course project: two cloud providers, Google Cloud and AWS, that call each
+other. Both are managed entirely with Terraform and deployed by GitHub Actions through OIDC federation, at close to
+zero cost.
 
 | | |
 |---|---|
 | Live app | https://study-planner-5317.web.app |
 | Demo video | `<VIDEO_LINK>` |
 | Course | CSE415 Fundamentals of Cloud Computing, term project |
+
+## The planning flow
+
+Every planning page shows this ribbon under its title. The current step is highlighted, and each step links to the
+page where it happens:
+
+```
+MISSION → ROLES → GOALS → PRIORITIES → CALENDAR → DAILY → REVIEW → RENEWAL
+```
+
+| Module | Route | What it does |
+|---|---|---|
+| Dashboard | `/` | Today's date and the mission line, today's three priorities and timeline, deadlines and appointments of the next seven days, a "window on the week" (planned and done hours per day), weekly priorities, goals by role, time in Quadrant II, renewal balance, quick actions. A first-run welcome lets a new user pick roles from suggestions; nothing is created without a choice. |
+| Personal Mission | `/mission` | Mission, vision, what matters most, values (up to 12) and principles. Everything saves while you type. Long-term goals by role. |
+| Roles & Goals | `/roles` | Up to seven roles, as on the paper worksheet. Each role has long-term goals, this week's goals (with a warning above two), its activities this week and its progress. Roles can be reordered. Deleting a role asks first and deletes its goals. |
+| Weekly Planner | `/planner?week=` | See below. |
+| Time Matrix | `/matrix` | Covey's four quadrants, with Quadrant II as the focus. Tasks move between quadrants by drag and drop or from a menu. A tray holds tasks from the earlier version that have no quadrant yet. A time audit shows how the week's planned hours split across the quadrants, with one non-judgemental sentence of reflection. |
+| Sharpen the Saw | `/renewal?week=` | The four dimensions (physical, mental, spiritual, social and emotional). Each has a weekly intention and its renewal activities, which also appear on the calendar. A balance view, without streaks or badges. |
+| Daily Review | `/daily?date=` | Night-toned. What was done and what was not. Each open item can move to tomorrow, move to another day, or be let go. Weekly goals are never changed from here. Tomorrow's one to three priorities. Three questions, plus "Did I make time for what matters?" |
+| Weekly Review | `/weekly-review?week=` | A summary of the week: goals, priorities, big rocks, hours, the quadrant split and the renewal balance. Seven questions. Unfinished goals and priorities are carried into next week only when chosen and confirmed. |
+| Study Materials | `/materials` | Upload with a drop zone (or the keyboard) and real upload progress. States: uploading → uploaded → processing → processed or failed. A course filter, page counts and downloads. |
+| Settings | `/settings` | Profile from Entra ID, language, analytics consent (when off, gtag.js is not even loaded), data export as JSON, sign-out, and "Where does this app run?" |
+
+**The Weekly Planner** follows both pages of the paper worksheet:
+
+- **The planning ritual.** Six steps: review roles, set goals, choose priorities, place the big rocks, arrange the
+  rest, review. Each step links to its section.
+- **Roles and this week's goals,** at most eight weekly priorities, and the big rocks tray.
+- **A Monday-to-Sunday calendar:**
+  - three daily priorities on each day;
+  - a morning band, a ruled 08:00–20:00 grid in half hours, and an evening band in the night tone;
+  - overlapping activities sit side by side; today is marked and a "now" line moves through it;
+  - each day shows its free time, with a gentle warning above nine planned hours.
+- **Interactions:**
+  - click an empty slot to create an activity;
+  - drag an activity to move it (its duration is kept), or drag a big rock from the tray onto a day;
+  - every drag has a keyboard alternative in the activity dialog.
+  - When you add anything else while big rocks are still waiting in the tray, a "big rocks first" note appears. It
+    does not block you.
+- **Sharpen the saw:** four boxes at the bottom.
+- **On phones** the calendar becomes a day view with day chips.
 
 ## Architecture
 
@@ -23,7 +76,7 @@ flowchart LR
   ga[Google Analytics 4]
 
   subgraph GCP[Google Cloud]
-    hosting[Firebase Hosting<br/>React SPA]
+    hosting[Firebase Hosting<br/>Sevenly SPA, React + TypeScript]
     firestore[(Firestore<br/>europe-west3)]
   end
 
@@ -39,28 +92,28 @@ flowchart LR
   user -- signs in --> entra
   user -- REST + Bearer token --> apigw --> api
   api -- validates the JWT with the tenant keys --> entra
-  api -- tasks and notes --> firestore
+  api -- planning data, profile, notes --> firestore
   api -- reads the GCP key --> sm
   api -- presigned POST / GET --> s3
   user -- uploads the file directly --> s3
   s3 -- ObjectCreated event --> proc
   proc -- reads the GCP key --> sm
   proc -- status, pages, size --> firestore
-  user -- gtag events --> ga
+  user -- gtag events, no content --> ga
 ```
 
 ### Which component runs where, and why
 
 | Component | Cloud and service | Why this choice |
 |---|---|---|
-| Web interface | Google Cloud: Firebase Hosting | Free global CDN with HTTPS; the SPA is plain static files |
+| Web interface | Google Cloud: Firebase Hosting | Free global CDN with HTTPS; the SPA is plain static files. Fonts are self-hosted, so the page makes no third-party font requests |
 | Authentication | Microsoft Entra ID (app registration with an `access_as_user` scope) | Required by the brief; the same registration is the SPA client and the API audience |
-| Database | Google Cloud: Firestore (Native mode), `europe-west3` | Serverless document database with a free quota; tasks and notes are small JSON documents |
+| Database | Google Cloud: Firestore (Native mode), `europe-west3` | Serverless document database with a free quota; every user's planning data is a small set of documents under `users/{oid}` |
 | Backend API | AWS: API Gateway (HTTP API) + Lambda (Node.js 22, arm64) | Mature serverless stack that deploys in seconds and scales to zero |
 | Object storage | AWS: S3, private bucket | Browsers upload straight to S3 with presigned POSTs; S3 enforces size and type |
-| Event-driven function | AWS: Lambda triggered by S3 `ObjectCreated` | Native S3 trigger, no polling. Extracts size, SHA-256 and the PDF page count |
+| Event-driven function | AWS: Lambda triggered by S3 `ObjectCreated` | Native S3 trigger, no polling. Marks the material as processing, then records its size, SHA-256 and PDF page count |
 | Secrets | AWS: Secrets Manager | Holds the only application secret (the key of the GCP service account the Lambdas use for Firestore) |
-| Analytics | Google Analytics 4 (gtag.js) | Custom events `task_created` and `upload_note`, plus `login` and `task_completed` |
+| Analytics | Google Analytics 4 (gtag.js) | Nine custom events without any content; see below |
 | Infrastructure as code | Terraform, remote state in S3 with native locking | `infra/bootstrap` (applied once by the owner) and `infra/app` (applied by CI) |
 | CI/CD | GitHub Actions + OIDC federation to both clouds | No cloud credentials are stored in GitHub |
 
@@ -73,21 +126,81 @@ Firestore stop at their free quotas instead of charging.
 ### How the two clouds talk to each other
 
 1. The SPA served by Firebase Hosting (GCP) calls the AWS API with an Entra access token.
-2. The API Lambda reads and writes tasks and notes in Firestore (GCP) on every request. It signs in as a GCP
+2. The API Lambda reads and writes the planning data in Firestore (GCP) on every request. It signs in as a GCP
    service account: it signs a JWT with the account's key and exchanges it for a one-hour OAuth token
    (`api/src/lib/firestore.js`).
-3. The S3-triggered Lambda (AWS) writes the processing result into Firestore (GCP).
+3. The S3-triggered Lambda (AWS) writes the processing status and result into Firestore (GCP).
 4. Terraform creates the GCP service account key and writes it straight into AWS Secrets Manager
    (`infra/app/crosscloud.tf`).
 5. GitHub Actions federates its OIDC token into both clouds: an IAM role on AWS, and Workload Identity Federation on
    Google Cloud.
+
+## Data model
+
+Everything lives in Firestore under `users/{oid}`, where `oid` is the user's Entra object id taken from the validated
+token. Weeks are named by their Monday. The server always derives `weekStart` from a date.
+
+| Collection | Fields | Notes |
+|---|---|---|
+| `users/{oid}` (document) | `mission`, `vision`, `mattersMost`, `values[{name, note}]`, `principles[]`, `locale`, `onboardingDone` | Personal mission and settings |
+| `roles` | `name`, `description`, `order` | At most 7 |
+| `goals` | `roleId`, `title`, `horizon` (`long` or `week`), `weekStart`, `parentId`, `done`, `doneAt` | A weekly goal can serve a long-term goal |
+| `priorities` | `weekStart`, `title`, `roleId`, `goalId`, `done`, `order`, `carriedFrom`, `carriedTo` | At most 8 a week |
+| `daily` | `date`, `weekStart`, `title`, `roleId`, `goalId`, `priorityId`, `done`, `order` | At most 3 a day |
+| `activities` | `title`, `category` (`bigRock`, `study`, `personal`, `appointment`, `renewal`), `date`, `start`, `end`, `durationMin`, `roleId`, `goalId`, `taskId`, `course`, `dimension`, `quadrant`, `done` | No date: the activity waits in the big rocks tray. Renewal activities carry a dimension |
+| `tasks` | `title`, `course`, `dueDate`, `quadrant`, `roleId`, `goalId`, `notes`, `done` | Tasks from the earlier version still load and show as "not sorted" |
+| `weeks/{monday}` | `ritual{6 steps}`, `saw{4 dimensions}`, `review{answers{7}, completed, completedAt}`, `plannedAt` | The weekly plan and the weekly review |
+| `days/{date}` | `review{wentWell, improve, learned, mattered}`, `completed`, `completedAt` | The daily review |
+| `notes` | `fileName`, `course`, `contentType`, `sizeBytes`, `status`, `pageCount`, `sha256` | Study materials |
+
+Every query filters on a single field with equality (`weekStart`, `date` or `roleId`). Firestore's automatic indexes
+are therefore enough, and no composite index is needed.
+
+## API
+
+All routes need an Entra access token, except `GET /health`. Bodies are JSON.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /health` | Liveness, public |
+| `GET /me` | The validated user (`userId`, `name`, `username`) |
+| `GET`, `PATCH /profile` | Mission, values, principles, language, onboarding |
+| `GET /{resource}[?week=YYYY-MM-DD]`, `POST /{resource}` | List (optionally one week) or create, for `roles`, `goals`, `priorities`, `daily`, `activities`, `tasks` |
+| `PATCH`, `DELETE /{resource}/{id}` | Partial update (the server keeps `doneAt` in step with `done`), delete. Deleting a role deletes its goals |
+| `GET /weeks/{monday}` | The whole week in one round trip: week document, priorities, daily priorities, activities, day reviews |
+| `PATCH /weeks/{monday}` | Ritual steps, saw intentions, review answers. Nested maps are merged; the first save plans the week |
+| `POST /weeks/{monday}/carry` | Copies the chosen unfinished goals and priorities into the next week and marks the originals |
+| `PATCH /days/{date}` | The daily review |
+| `GET /export` | All of the user's data as one JSON document |
+| `GET`, `POST /notes`, `GET /notes/{id}/download`, `DELETE /notes/{id}` | Study materials with presigned S3 URLs |
+
+**Validation.** `api/src/lib/validate.js` is a small schema validator without dependencies. It rejects unknown
+fields and checks types, lengths, enums, dates, times and Mondays. The limits (7 roles, 8 priorities a week,
+3 daily priorities) return `409`.
+
+## Analytics (GA4)
+
+Events carry no titles, names, e-mail addresses or file names, only the coarse parameters below. Users can turn
+analytics off in Settings; gtag.js is then not loaded at all.
+
+| Event | Parameters | Sent when |
+|---|---|---|
+| `login` | `method` | Sign-in succeeds |
+| `task_created` | `quadrant`, `has_due_date` | A task is added |
+| `task_completed` | `quadrant` | A task is checked off |
+| `study_session_created` | `duration_min` | A study activity is added to the calendar |
+| `weekly_plan_created` | – | The first thing is saved into a week |
+| `goal_created` | `horizon` | A goal is added |
+| `material_uploaded` | `file_type`, `size_kb` | S3 accepts an upload |
+| `daily_review_completed` | `mattered` | A day is closed in the daily review |
+| `weekly_review_completed` | – | A week is completed in the weekly review |
 
 ## Request flows
 
 **Sign-in.** MSAL redirects to Entra ID and requests `api://<client-id>/access_as_user`. MSAL v5 returns the
 response through the `redirect.html` bridge page. Every API call carries the access token as a Bearer token.
 
-**Tasks.** For every request, `api/src/lib/auth.js` verifies the token:
+**Planning data.** For every request, `api/src/lib/auth.js` verifies the token:
 
 - the signature against the tenant's JWKS;
 - the issuer (`https://login.microsoftonline.com/<tenant>/v2.0`);
@@ -95,23 +208,28 @@ response through the `redirect.html` bridge page. Every API call carries the acc
 - the expiry;
 - the `access_as_user` scope.
 
-The `oid` claim names the user's Firestore subtree, `users/{oid}/tasks` and `users/{oid}/notes`. A user can therefore
-only reach their own documents.
+The `oid` claim names the user's Firestore subtree (`users/{oid}/...`), so a user can only reach their own
+documents. In the web app, TanStack Query updates the screen at once when something is checked off or moved, and
+rolls the change back if the API refuses it.
 
-**Notes.**
+**Study materials.**
 
-1. `POST /notes` creates the note document with status `uploading`.
+1. `POST /notes` creates the material document with status `uploading`.
 2. The API returns a presigned POST, valid for 5 minutes, limited to 10 MB and to the declared content type.
-3. The browser uploads directly to the private bucket.
+3. The browser uploads directly to the private bucket and shows the real progress.
 4. S3 emits `ObjectCreated`, which starts `studyplanner-process-note`.
-5. The function reads the file, computes its SHA-256, counts the PDF pages, and updates the document to `processed`.
-6. The SPA polls until the status changes. Downloads use a presigned GET.
+5. The function marks the document `processing`.
+6. It then reads the file, computes its SHA-256, counts the PDF pages, and marks the document `processed`.
+7. The SPA polls while a material is pending. Downloads use a presigned GET.
 
 ## Repository layout
 
 ```
-api/                   Lambda code (Node.js 22, bundled with esbuild) and unit tests (vitest)
-web/                   React + Vite + MSAL single-page app, firebase.json (Hosting headers and rewrites)
+api/                   Lambda code (Node.js 22, bundled with esbuild), schema validation, unit tests (vitest)
+web/                   Sevenly: React 19 + TypeScript + Vite + MSAL + TanStack Query; ESLint, vitest; firebase.json
+  src/design/          Design tokens ("Academic Atelier"), base and component styles
+  src/i18n/            Turkish (default, source of truth) and English dictionaries
+  src/features/        One folder per module; the planner holds the calendar layout and drag and drop
 infra/bootstrap/       GCP project, Firebase, Hosting site, CI identities on both clouds, state bucket, budgets, Entra app
 infra/app/             Firestore and its rules, service account key, Secrets Manager, S3, Lambdas, API Gateway
 .github/workflows/     pr.yml (checks + plan), deploy.yml (apply + deploy), destroy.yml
@@ -165,8 +283,8 @@ both keep their state in S3:
 
 | Event | Workflow | What happens |
 |---|---|---|
-| Pull request to `main` | `pr.yml` | API tests and build, web build, `terraform fmt -check`, `terraform validate`, gitleaks secret scan; then `terraform plan` through OIDC, posted as a PR comment |
-| Push or merge to `main` | `deploy.yml` | Tests, `terraform apply`, web build with the Terraform outputs, Firebase Hosting deploy with the federated identity (no Firebase token), smoke tests |
+| Pull request to `main` | `pr.yml` | API tests and build; web lint (ESLint with the React Compiler rules), type check, tests and build; `terraform fmt -check`, `terraform validate`, gitleaks secret scan; then `terraform plan` through OIDC, posted as a PR comment |
+| Push or merge to `main` | `deploy.yml` | Tests, `terraform apply`, web checks and build with the Terraform outputs, Firebase Hosting deploy with the federated identity (no Firebase token), smoke tests (`/health`, 401 without a token on `/tasks`, `/profile` and `/weeks/{monday}`, the CORS preflight) |
 | Manual | `destroy.yml` | `terraform destroy` of `infra/app` after the demo |
 
 ## Deploy it yourself
@@ -198,6 +316,8 @@ both keep their state in S3:
 5. **Local development.**
    1. Copy `web/.env.example` to `web/.env.local` and fill in the outputs.
    2. Run `npm run dev` in `web/`. The deployed API already allows `http://localhost:5173`.
+   3. `npm run lint`, `npm run typecheck` and `npm test` run the same checks as CI. `api/.env.example` lists
+      the variables the Lambda reads.
 
 ## Created by hand, and why
 
@@ -234,7 +354,8 @@ Actual cost: `<COST_SCREENSHOTS>`
 - **CI roles.** Read-only identities for `terraform plan` on pull requests, separate from the deploy identities. Add a
   permissions boundary on the AWS roles that CI creates.
 - **Front end hardening.** A Content-Security-Policy header and a custom domain.
-- **Features.** A scheduled function that emails upcoming deadlines.
+- **Features.** Recurring activities, a calendar export (iCal), and a scheduled function that emails upcoming
+  deadlines and the Sunday planning reminder.
 
 ## Contribution
 
