@@ -39,7 +39,7 @@ export default function Notes() {
     load();
   }, [load]);
 
-  // The S3-triggered Lambda updates a note in Cosmos DB a moment after the
+  // The S3-triggered Lambda updates a note in Firestore a moment after the
   // upload; poll until it is done (for at most two minutes per note).
   const waiting = notes.some(
     (n) => n.status === 'uploading' && Date.now() - Date.parse(n.createdAt) < POLL_WINDOW_MS,

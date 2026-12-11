@@ -58,7 +58,8 @@ export default function App() {
       </AuthenticatedTemplate>
 
       <footer className="footer">
-        Front end on Azure Static Web Apps · API, files and processing on AWS · data in Azure Cosmos DB
+        Front end on Firebase Hosting (Google Cloud) · API, files and processing on AWS · data in Firestore (Google Cloud) ·
+        sign-in with Microsoft Entra ID
       </footer>
     </>
   );

@@ -2,7 +2,7 @@
   "name": "studyplanner-web",
   "version": "1.0.0",
   "private": true,
-  "description": "Study Planner single-page app (React + Vite + MSAL), hosted on Azure Static Web Apps.",
+  "description": "Study Planner single-page app (React + Vite + MSAL), hosted on Firebase Hosting.",
   "type": "module",
   "scripts": {
     "dev": "vite",
