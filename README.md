@@ -345,7 +345,7 @@ both keep their state in S3:
   filter on projects linked to the billing account, and this project is deliberately not linked.
 
 Actual cost: <img width="1833" height="980" alt="image" src="https://github.com/user-attachments/assets/689aadea-cd45-4598-81d1-81845058f397" />
-<img width="1833" height="980" alt="image" src="https://github.com/user-attachments/assets/7c0a723c-4a7e-4d87-b22b-a9bdb12ed891" />
+<img width="1833" height="980" alt="Screenshot From 2026-12-13 23-32-27" src="https://github.com/user-attachments/assets/4e373030-d1a8-4a62-967f-4de2482f00d1" />
 
 
 ## What I would improve
