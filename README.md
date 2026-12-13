@@ -344,7 +344,9 @@ both keep their state in S3:
 - **Google Cloud:** a budget on the billing account for costs labelled `project=study-planner`. A budget can only
   filter on projects linked to the billing account, and this project is deliberately not linked.
 
-Actual cost: `<COST_SCREENSHOTS>`
+Actual cost: <img width="1833" height="980" alt="image" src="https://github.com/user-attachments/assets/689aadea-cd45-4598-81d1-81845058f397" />
+<img width="1833" height="980" alt="image" src="https://github.com/user-attachments/assets/7c0a723c-4a7e-4d87-b22b-a9bdb12ed891" />
+
 
 ## What I would improve
 
