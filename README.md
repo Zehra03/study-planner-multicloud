@@ -23,7 +23,7 @@ zero cost.
 | | |
 |---|---|
 | Live app | https://study-planner-5317.web.app |
-| Demo video | `https://www.youtube.com/watch?v=R-N3pRSwNj8` |
+| Demo video | https://www.youtube.com/watch?v=R-N3pRSwNj8 |
 | Course | CSE415 Fundamentals of Cloud Computing, term project |
 
 ## The planning flow
