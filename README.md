@@ -346,6 +346,8 @@ both keep their state in S3:
 
 Actual cost: <img width="1833" height="980" alt="image" src="https://github.com/user-attachments/assets/689aadea-cd45-4598-81d1-81845058f397" />
 <img width="1833" height="980" alt="Screenshot From 2026-12-13 23-32-27" src="https://github.com/user-attachments/assets/4e373030-d1a8-4a62-967f-4de2482f00d1" />
+<img width="1833" height="980" alt="image" src="https://github.com/user-attachments/assets/3b058c85-7d8c-41eb-8415-620d43e79501" />
+
 
 
 ## What I would improve
